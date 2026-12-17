@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 230" fill="none">
+  <title>Yore — Your days of yore.</title>
+  <desc>A letter Y pouring its last grain onto a pile of sand, above the Yore name and tagline.</desc>
+  <g transform="translate(156 8)" stroke="#b4a7d6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M34 10l30 32 30-32M64 42v14"/>
+    <path d="M64 69v0"/>
+    <path d="M30 94q34-24 68 0z" fill="#b4a7d6" opacity="0.5"/>
+  </g>
+  <g fill="#b4a7d6" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+    <text x="220" y="160" font-size="36" font-weight="600">Yore</text>
+    <text x="220" y="202" font-size="23">Your days of yore.</text>
+  </g>
+</svg>
