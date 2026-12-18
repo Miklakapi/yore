@@ -7,6 +7,8 @@ import (
 	"testing"
 )
 
+const influx = "influxdb: {url: http://influx:8086, org: home, bucket: data}\n"
+
 func write(t *testing.T, content string) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "yore.yaml")
@@ -38,6 +40,9 @@ func TestValidation(t *testing.T) {
 		valid   bool
 	}{
 		{"lgo: {}\n", false},
+		{"influxdb: {url: influx, org: home, bucket: data}\n", false},
+		{"influxdb: {url: http://influx:8086}\n", false},
+		{"measurements:\n  - {name: A, type: min, entity: sensor.outside}\n", false},
 		{"log:\n  level: loud\n", false},
 		{"log:\n  loki:\n    url: https://loki.example/loki/api/v1/push\n", true},
 		{"log:\n  loki:\n    url: loki.example\n", false},
@@ -70,7 +75,7 @@ func TestMeasurements(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		content := "measurements:\n  - {name: A, " + test.measurement + "}\n"
+		content := influx + "measurements:\n  - {name: A, " + test.measurement + "}\n"
 		if _, err := Load(write(t, content)); (err == nil) != test.valid {
 			t.Errorf("%q: valid = %v, error: %v", test.measurement, test.valid, err)
 		}
@@ -81,7 +86,7 @@ func TestMeasurementNamesAreRequiredAndUnique(t *testing.T) {
 	const entry = "  - {name: %q, type: max, entity: sensor.outside_temperature}\n"
 
 	for _, names := range [][]string{{""}, {"A", "A"}} {
-		content := "measurements:\n"
+		content := influx + "measurements:\n"
 		for _, name := range names {
 			content += fmt.Sprintf(entry, name)
 		}

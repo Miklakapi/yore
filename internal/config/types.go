@@ -8,6 +8,7 @@ import (
 
 type Config struct {
 	Log          LogConfig     `yaml:"log"`
+	InfluxDB     *InfluxDB     `yaml:"influxdb"`     // Required when there are measurements.
 	Measurements []Measurement `yaml:"measurements"` // In the order of the report.
 }
 
@@ -15,6 +16,13 @@ type Config struct {
 type LogConfig struct {
 	Level string           `yaml:"level"` // debug, info, warn or error. Default info.
 	Loki  *lokislog.Config `yaml:"loki"`  // Missing means logs stay in the container.
+}
+
+// The token comes from YORE_INFLUXDB_TOKEN, so the file holds no secrets.
+type InfluxDB struct {
+	URL    string `yaml:"url"`
+	Org    string `yaml:"org"`
+	Bucket string `yaml:"bucket"`
 }
 
 type MeasurementType string

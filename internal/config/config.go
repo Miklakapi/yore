@@ -8,6 +8,7 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
+	"net/url"
 	"os"
 	"strings"
 
@@ -75,7 +76,26 @@ func normalize(cfg *Config) {
 }
 
 func validate(cfg Config) error {
-	return cmp.Or(validateLog(cfg.Log), validateMeasurements(cfg.Measurements))
+	return cmp.Or(validateLog(cfg.Log), validateInfluxDB(cfg), validateMeasurements(cfg.Measurements))
+}
+
+func validateInfluxDB(cfg Config) error {
+	influx := cfg.InfluxDB
+	if influx == nil {
+		if len(cfg.Measurements) > 0 {
+			return errors.New("config: influxdb is required to read the measurements")
+		}
+		return nil
+	}
+
+	if u, err := url.Parse(influx.URL); err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return fmt.Errorf("config: influxdb.url must be an http or https URL (got: %q)", influx.URL)
+	}
+	if influx.Org == "" || influx.Bucket == "" {
+		return errors.New("config: influxdb.org and influxdb.bucket are required")
+	}
+
+	return nil
 }
 
 func validateLog(log LogConfig) error {
