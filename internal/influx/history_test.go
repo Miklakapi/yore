@@ -43,7 +43,7 @@ func TestStates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(history) != 2 || history[0].State != "online" || history[1].State != "offline" {
+	if len(history) != 2 || history[0].Value != "online" || history[1].Value != "offline" {
 		t.Errorf("history = %v", history)
 	}
 }

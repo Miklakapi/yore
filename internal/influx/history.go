@@ -32,7 +32,7 @@ func (c *Client) States(ctx context.Context, entity string, period measure.Perio
 
 	var history measure.History
 	for _, row := range append(before, within...) {
-		history = append(history, measure.Sample{Time: row.time, State: row.value})
+		history = append(history, measure.Sample[string]{Time: row.time, Value: row.value})
 	}
 
 	return history, nil
