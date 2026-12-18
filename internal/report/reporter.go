@@ -19,6 +19,13 @@ const (
 // ErrNoData means that nothing was saved, because no measurement has any data.
 var ErrNoData = errors.New("no data for this month")
 
+// Archive keeps one report for every month.
+type Archive interface {
+	// Report returns an error matching fs.ErrNotExist when the month has none.
+	Report(month string) (Report, error)
+	SaveReport(Report) error
+}
+
 type Reporter struct {
 	Data         Data
 	Archive      Archive
@@ -36,7 +43,7 @@ func (r Reporter) Generate(ctx context.Context, period measure.Period, now time.
 		return Report{}, ErrNoData
 	}
 
-	return report, r.Archive.Save(report)
+	return report, r.Archive.SaveReport(report)
 }
 
 // Run reports every month once it is over, until the context ends.
@@ -69,7 +76,7 @@ func (r Reporter) reportLastMonth(ctx context.Context, now time.Time) error {
 
 	period := Month(now.Year(), now.Month()-1, now.Location())
 
-	_, err := r.Archive.Load(period.Start.Format(monthFormat))
+	_, err := r.Archive.Report(period.Start.Format(monthFormat))
 	if !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}

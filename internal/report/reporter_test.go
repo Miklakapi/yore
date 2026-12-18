@@ -10,10 +10,26 @@ import (
 	"github.com/Miklakapi/yore/internal/measure"
 )
 
+// memory keeps the reports by month.
+type memory map[string]Report
+
+func (m memory) Report(month string) (Report, error) {
+	report, found := m[month]
+	if !found {
+		return report, fs.ErrNotExist
+	}
+	return report, nil
+}
+
+func (m memory) SaveReport(report Report) error {
+	m[report.Month] = report
+	return nil
+}
+
 func reporter(t *testing.T, data fake) Reporter {
 	return Reporter{
 		Data:         data,
-		Archive:      Archive{Dir: t.TempDir()},
+		Archive:      memory{},
 		Measurements: []config.Measurement{{Name: "A", Type: config.Max, Entity: "sensor.a"}},
 		Hour:         9,
 	}
@@ -27,7 +43,7 @@ func TestTheLastMonthIsReportedOnceItIsDue(t *testing.T) {
 	if err := r.reportLastMonth(t.Context(), january); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.Archive.Load("2026-12"); !errors.Is(err, fs.ErrNotExist) {
+	if _, err := r.Archive.Report("2026-12"); !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("reported before the time: %v", err)
 	}
 
@@ -36,9 +52,9 @@ func TestTheLastMonthIsReportedOnceItIsDue(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	report, err := r.Archive.Load("2026-12")
+	report, err := r.Archive.Report("2026-12")
 	if err != nil || !report.CreatedAt.Equal(january.Add(time.Hour)) {
-		t.Errorf("Load() = %+v, %v", report, err)
+		t.Errorf("Report() = %+v, %v", report, err)
 	}
 }
 
@@ -49,7 +65,7 @@ func TestNothingIsSavedWithoutData(t *testing.T) {
 		if _, err := r.Generate(t.Context(), december, day(32)); err == nil {
 			t.Errorf("%s: no error", name)
 		}
-		if _, err := r.Archive.Load("2026-12"); !errors.Is(err, fs.ErrNotExist) {
+		if _, err := r.Archive.Report("2026-12"); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("%s: something was saved: %v", name, err)
 		}
 	}

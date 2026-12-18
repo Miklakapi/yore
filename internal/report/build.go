@@ -10,6 +10,8 @@ import (
 	"github.com/Miklakapi/yore/internal/measure"
 )
 
+const monthFormat = "2006-01"
+
 // Data is where the history of the measurements comes from.
 type Data interface {
 	States(context.Context, config.Measurement, measure.Period) (measure.History, error)

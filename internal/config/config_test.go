@@ -23,7 +23,7 @@ func TestDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Data != "/data" || cfg.Schedule != "09:00" || cfg.Log.Level != "info" || cfg.Log.Loki != nil {
+	if cfg.Database != "/data/yore.db" || cfg.Schedule != "09:00" || cfg.Log.Level != "info" || cfg.Log.Loki != nil {
 		t.Errorf("defaults = %+v", cfg)
 	}
 }
@@ -40,6 +40,9 @@ func TestValidation(t *testing.T) {
 		valid   bool
 	}{
 		{"lgo: {}\n", false},
+		{"login_attempts: -2\n", false},
+		{"trusted_proxies: [192.168.1.10, 172.16.0.0/12]\n", true},
+		{"trusted_proxies: [proxy]\n", false},
 		{"schedule: \"9 rano\"\n", false},
 		{"influxdb: {url: influx, org: home, bucket: data}\n", false},
 		{"influxdb: {url: http://influx:8086}\n", false},
