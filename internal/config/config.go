@@ -75,7 +75,7 @@ func normalize(cfg *Config) {
 }
 
 func validate(cfg Config) error {
-	return validateLog(cfg.Log)
+	return cmp.Or(validateLog(cfg.Log), validateMeasurements(cfg.Measurements))
 }
 
 func validateLog(log LogConfig) error {

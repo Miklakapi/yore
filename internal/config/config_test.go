@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -45,6 +46,48 @@ func TestValidation(t *testing.T) {
 	for _, test := range tests {
 		if _, err := Load(write(t, test.content)); (err == nil) != test.valid {
 			t.Errorf("%q: valid = %v, error: %v", test.content, test.valid, err)
+		}
+	}
+}
+
+func TestMeasurements(t *testing.T) {
+	tests := []struct {
+		measurement string
+		valid       bool
+	}{
+		{"type: time_in_state, entity: sensor.computer, state: online", true},
+		{"type: count, entity: switch.lamp, state: on", true},
+		{"type: transition, entity: person.john, from: home, to: Work, limit: 2h", true},
+		{"type: usage, entity: sensor.fridge_energy, unit: kWh", true},
+		{"type: min, entity: sensor.outside_temperature", true},
+		{"type: median, entity: sensor.outside_temperature", false},
+		{"type: min, entity: outside_temperature", false},
+		{"type: time_in_state, entity: sensor.computer", false},
+		{"type: min, entity: sensor.outside_temperature, state: on", false},
+		{"type: transition, entity: person.john, from: home, to: Work", false},
+		{"type: transition, entity: person.john, from: home, to: Work, limit: -1h", false},
+		{"type: count, entity: switch.lamp, state: on, unit: kWh", false},
+	}
+
+	for _, test := range tests {
+		content := "measurements:\n  - {name: A, " + test.measurement + "}\n"
+		if _, err := Load(write(t, content)); (err == nil) != test.valid {
+			t.Errorf("%q: valid = %v, error: %v", test.measurement, test.valid, err)
+		}
+	}
+}
+
+func TestMeasurementNamesAreRequiredAndUnique(t *testing.T) {
+	const entry = "  - {name: %q, type: max, entity: sensor.outside_temperature}\n"
+
+	for _, names := range [][]string{{""}, {"A", "A"}} {
+		content := "measurements:\n"
+		for _, name := range names {
+			content += fmt.Sprintf(entry, name)
+		}
+
+		if _, err := Load(write(t, content)); err == nil {
+			t.Errorf("names %q were accepted", names)
 		}
 	}
 }
