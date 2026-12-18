@@ -1,0 +1,25 @@
+/* Components inherit these variables, the rest of their style is their own. */
+:root {
+    --text: #241f33;
+    --muted: #736d85;
+    --accent: #6a55a8;
+    --pale: #b4a7d6;
+    --danger: #b42318;
+    --line: rgb(36 31 51 / 10%);
+    --glass: rgb(255 255 255 / 55%);
+    --card: rgb(255 255 255 / 82%);
+}
+
+body {
+    min-height: 100dvh;
+    margin: 0;
+    padding: 8px;
+    color: var(--text);
+    font: 14px/1.4 system-ui, sans-serif;
+    /* Soft colour behind, so the glass has something to blur. */
+    background:
+        radial-gradient(60% 50% at 10% 10%, #e6def5 0%, transparent 100%),
+        radial-gradient(50% 60% at 90% 20%, #dbe9fb 0%, transparent 100%),
+        radial-gradient(60% 50% at 60% 100%, #fcebd5 0%, transparent 100%), #f7f6fa;
+    background-attachment: fixed;
+}
