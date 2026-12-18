@@ -62,7 +62,7 @@ func TestNothingIsSavedWithoutData(t *testing.T) {
 	for name, data := range map[string]fake{"no data": {}, "failure": {err: errors.New("down")}} {
 		r := reporter(t, data)
 
-		if _, err := r.Generate(t.Context(), december, day(32)); err == nil {
+		if _, err := r.create(t.Context(), december, day(32), "visit"); err == nil {
 			t.Errorf("%s: no error", name)
 		}
 		if _, err := r.Archive.Report("2026-12"); !errors.Is(err, fs.ErrNotExist) {

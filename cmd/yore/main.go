@@ -86,7 +86,7 @@ func run(cfg config.Config) error {
 		return err
 	}
 
-	handler, err := web.New(cfg, db)
+	handler, err := web.New(cfg, db, reporter)
 	if err != nil {
 		return err
 	}

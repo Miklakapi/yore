@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/Miklakapi/yore/internal/config"
+	"github.com/Miklakapi/yore/internal/report"
 	"github.com/Miklakapi/yore/internal/store"
 )
 
@@ -17,7 +18,7 @@ const maxBody = 1 << 16
 var static embed.FS
 
 // New serves the files of the page to everybody, the data needs a login.
-func New(cfg config.Config, db store.Store) (http.Handler, error) {
+func New(cfg config.Config, db store.Store, reporter report.Reporter) (http.Handler, error) {
 	secret, err := db.Secret()
 	if err != nil {
 		return nil, err
@@ -39,6 +40,11 @@ func New(cfg config.Config, db store.Store) (http.Handler, error) {
 	mux.HandleFunc("POST /api/refresh", l.refresh)
 	mux.HandleFunc("POST /api/logout", l.logOut)
 	mux.HandleFunc("GET /api/session", l.require(noContent))
+
+	rs := reports{store: db, reporter: reporter}
+	mux.HandleFunc("GET /api/years/{year}", l.require(rs.year))
+	mux.HandleFunc("GET /api/reports/{month}", l.require(rs.month))
+	mux.HandleFunc("POST /api/reports/{month}", l.require(rs.regenerate))
 
 	// Other pages cannot make the browser post here.
 	return secure(http.NewCrossOriginProtection().Handler(mux)), nil

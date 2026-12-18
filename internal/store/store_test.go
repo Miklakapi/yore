@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io/fs"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -36,6 +37,21 @@ func TestReports(t *testing.T) {
 	found, err := db.Report("2026-12")
 	if err != nil || found.Results[0].Name != "new" {
 		t.Errorf("Report() = %+v, %v", found, err)
+	}
+}
+
+func TestMonths(t *testing.T) {
+	db := open(t)
+
+	for _, month := range []string{"2026-12", "2025-01", "2026-02"} {
+		if err := db.SaveReport(report.Report{Month: month}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	months, err := db.Months(2026)
+	if err != nil || !slices.Equal(months, []string{"2026-02", "2026-12"}) {
+		t.Errorf("Months() = %v, %v", months, err)
 	}
 }
 

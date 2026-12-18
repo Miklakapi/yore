@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 
 	"github.com/Miklakapi/yore/internal/report"
@@ -35,4 +36,24 @@ func (s Store) SaveReport(r report.Report) error {
 	_, err = s.db.Exec(`INSERT OR REPLACE INTO reports VALUES (?, ?)`, r.Month, data)
 
 	return err
+}
+
+// Months returns the months of the year that have a report, in order.
+func (s Store) Months(year int) ([]string, error) {
+	rows, err := s.db.Query(`SELECT month FROM reports WHERE month LIKE ? ORDER BY month`, fmt.Sprintf("%04d-%%", year))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	months := []string{} // The page expects a list, also an empty one.
+	for rows.Next() {
+		var month string
+		if err := rows.Scan(&month); err != nil {
+			return nil, err
+		}
+		months = append(months, month)
+	}
+
+	return months, rows.Err()
 }

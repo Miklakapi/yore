@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Miklakapi/yore/internal/config"
+	"github.com/Miklakapi/yore/internal/report"
 	"github.com/Miklakapi/yore/internal/store"
 )
 
@@ -20,7 +21,7 @@ func serve(t *testing.T, attempts int) http.Handler {
 	}
 	t.Cleanup(func() { db.Close() })
 
-	handler, err := New(config.Config{LoginAttempts: attempts, BlockFor: time.Hour}, db)
+	handler, err := New(config.Config{LoginAttempts: attempts, BlockFor: time.Hour}, db, report.Reporter{Archive: db})
 	if err != nil {
 		t.Fatal(err)
 	}

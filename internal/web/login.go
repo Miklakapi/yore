@@ -35,8 +35,7 @@ func (l login) account(w http.ResponseWriter, _ *http.Request) {
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]bool{"ready": len(hash) > 0})
+	answer(w, http.StatusOK, map[string]bool{"ready": len(hash) > 0})
 }
 
 // setUp works only while there is no password.

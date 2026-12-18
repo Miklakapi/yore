@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/Miklakapi/yore/internal/config"
-	"github.com/Miklakapi/yore/internal/measure"
 )
 
 const (
@@ -31,19 +30,6 @@ type Reporter struct {
 	Archive      Archive
 	Measurements []config.Measurement
 	Hour, Minute int // On the 1st, when the last month is reported.
-}
-
-// Generate builds the report of the period and saves it in place of an older one.
-func (r Reporter) Generate(ctx context.Context, period measure.Period, now time.Time) (Report, error) {
-	report, err := Build(ctx, r.Data, r.Measurements, period, now)
-	if err != nil {
-		return Report{}, err
-	}
-	if report.Empty() {
-		return Report{}, ErrNoData
-	}
-
-	return report, r.Archive.SaveReport(report)
 }
 
 // Run reports every month once it is over, until the context ends.
@@ -81,12 +67,7 @@ func (r Reporter) reportLastMonth(ctx context.Context, now time.Time) error {
 		return err
 	}
 
-	report, err := r.Generate(ctx, period, now)
-	if err != nil {
-		return err
-	}
+	_, err = r.create(ctx, period, now, "schedule")
 
-	slog.Info("report ready", "month", report.Month, "trigger", "schedule")
-
-	return nil
+	return err
 }
