@@ -47,8 +47,12 @@ func (m Measurement) validate() error {
 		return errors.New("name is required")
 	case !known:
 		return fmt.Errorf("unknown type %q", m.Type)
-	case !entityPattern.MatchString(m.Entity):
+	case (m.Entity == "") == (m.Source == nil):
+		return errors.New("either entity or source is required")
+	case m.Entity != "" && !entityPattern.MatchString(m.Entity):
 		return fmt.Errorf("entity must look like sensor.computer (got: %q)", m.Entity)
+	case m.Source != nil && (m.Source.Measurement == "" || m.Source.Field == ""):
+		return errors.New("source needs measurement and field")
 	case m.Limit < 0:
 		return errors.New("limit must be positive (e.g. 2h)")
 	case m.Unit != "" && !slices.Contains(typesWithUnit, m.Type):

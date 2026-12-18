@@ -25,6 +25,15 @@ type InfluxDB struct {
 	Bucket string `yaml:"bucket"`
 }
 
+// Source picks series of InfluxDB. When more of them match, their numbers are added up
+// at every moment they were written.
+type Source struct {
+	Bucket      string            `yaml:"bucket"` // Default influxdb.bucket.
+	Measurement string            `yaml:"measurement"`
+	Field       string            `yaml:"field"`
+	Tags        map[string]string `yaml:"tags"` // Optional.
+}
+
 type MeasurementType string
 
 const (
@@ -38,9 +47,12 @@ const (
 )
 
 type Measurement struct {
-	Name   string          `yaml:"name"` // Shown in the report and compared between months.
-	Type   MeasurementType `yaml:"type"`
-	Entity string          `yaml:"entity"` // As in Home Assistant, e.g. sensor.computer.
+	Name string          `yaml:"name"` // Shown in the report and compared between months.
+	Type MeasurementType `yaml:"type"`
+
+	// The data comes from one of the two.
+	Entity string  `yaml:"entity"` // As in Home Assistant, e.g. sensor.computer.
+	Source *Source `yaml:"source"` // Any other series.
 
 	State string        `yaml:"state"` // time_in_state and count.
 	From  string        `yaml:"from"`  // transition.
