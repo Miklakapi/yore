@@ -1,13 +1,21 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
+	"os/signal"
+	"syscall"
+	"time"
+	_ "time/tzdata" // TZ has to work in an image without the time zone files.
 
 	"github.com/Miklakapi/lokislog"
 	"github.com/Miklakapi/yore/internal/cli"
 	"github.com/Miklakapi/yore/internal/config"
+	"github.com/Miklakapi/yore/internal/influx"
+	"github.com/Miklakapi/yore/internal/report"
 	"github.com/Miklakapi/yore/internal/version"
 )
 
@@ -35,14 +43,62 @@ func start(flags cli.CLI) int {
 	closeLogging := setupLogging(flags.ConfigPath)
 	defer closeLogging()
 
-	if _, err := config.Load(flags.ConfigPath); err != nil {
+	cfg, err := config.Load(flags.ConfigPath)
+	if err != nil {
 		slog.Error("startup failed", "error", err)
 		return exitError
 	}
 
-	slog.Info("started", "version", version.VersionString())
+	if err := run(cfg); err != nil {
+		slog.Error("run failed", "error", err)
+		return exitError
+	}
 
 	return 0
+}
+
+func run(cfg config.Config) error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	reporter, err := newReporter(cfg)
+	if err != nil {
+		return err
+	}
+
+	slog.Info("started", "version", version.VersionString())
+
+	reporter.Run(ctx)
+
+	return nil
+}
+
+func newReporter(cfg config.Config) (report.Reporter, error) {
+	if len(cfg.Measurements) == 0 {
+		return report.Reporter{}, errors.New("no measurements in the config")
+	}
+
+	token := os.Getenv("YORE_INFLUXDB_TOKEN")
+	if token == "" {
+		return report.Reporter{}, errors.New("YORE_INFLUXDB_TOKEN is not set")
+	}
+
+	if err := os.MkdirAll(cfg.Data, 0o700); err != nil {
+		return report.Reporter{}, err
+	}
+
+	at, err := time.Parse("15:04", cfg.Schedule)
+	if err != nil {
+		return report.Reporter{}, err
+	}
+
+	return report.Reporter{
+		Data:         influx.New(*cfg.InfluxDB, token),
+		Archive:      report.Archive{Dir: cfg.Data},
+		Measurements: cfg.Measurements,
+		Hour:         at.Hour(),
+		Minute:       at.Minute(),
+	}, nil
 }
 
 // The returned function sends the logs that still wait for Loki.

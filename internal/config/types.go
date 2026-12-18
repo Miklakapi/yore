@@ -7,6 +7,8 @@ import (
 )
 
 type Config struct {
+	Data         string        `yaml:"data"`     // Directory of the reports. Default /data.
+	Schedule     string        `yaml:"schedule"` // HH:MM on the 1st, when the last month is reported. Default 09:00.
 	Log          LogConfig     `yaml:"log"`
 	InfluxDB     *InfluxDB     `yaml:"influxdb"`     // Required when there are measurements.
 	Measurements []Measurement `yaml:"measurements"` // In the order of the report.

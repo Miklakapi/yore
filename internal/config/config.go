@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"time"
 
 	"gopkg.in/yaml.v3"
 )
@@ -72,10 +73,16 @@ func read(path string) ([]byte, error) {
 }
 
 func normalize(cfg *Config) {
+	cfg.Data = cmp.Or(strings.TrimSpace(cfg.Data), "/data")
+	cfg.Schedule = cmp.Or(strings.TrimSpace(cfg.Schedule), "09:00")
 	cfg.Log.Level = cmp.Or(strings.ToLower(strings.TrimSpace(cfg.Log.Level)), "info")
 }
 
 func validate(cfg Config) error {
+	if _, err := time.Parse("15:04", cfg.Schedule); err != nil {
+		return fmt.Errorf("config: schedule must be HH:MM (got: %q)", cfg.Schedule)
+	}
+
 	return cmp.Or(validateLog(cfg.Log), validateInfluxDB(cfg), validateMeasurements(cfg.Measurements))
 }
 
