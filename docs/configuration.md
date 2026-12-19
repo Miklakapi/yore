@@ -80,7 +80,7 @@ When several series match a source, their numbers written at the same moment are
 
 A month is reported once, after it ends, and then does not change. A past month without a report gets one when you open it. The month in progress is shown as a preview, which is not saved.
 
-After a change of the measurements use **Regenerate** to apply it to an old month. Yore asks first when the new report would lose a number the old one has.
+After a change of the measurements use **Regenerate** to apply it to an old month. Yore asks first when the new report would lose a number the old one has. **Select months** does the same for several months of a year at once and asks after the others are done.
 
 ## Login
 

@@ -13,6 +13,10 @@ A small self-hosted app for monthly reports, written in Go.
 
 It is not a dashboard: there are no live values or charts. Once a month it sums up the last one and compares it with the month before.
 
+<p align="center">
+  <img src="docs/images/report.png" alt="A monthly report with sample data">
+</p>
+
 ## Documentation
 
 - [Installation](docs/installation.md)

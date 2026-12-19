@@ -2,11 +2,14 @@ import { LitElement, html, css, nothing } from './lit-all.min.js'
 import { call } from './api.js'
 import { day } from './format.js'
 import { lastMonth, monthOf, nameOf, thisMonth } from './months.js'
+import { regenerateMonths } from './regenerate-months.js'
 import { controls, glass } from './styles.js'
 import './report-view.js'
 
 // The month is in the address, so a link can point at a report.
 const addressed = () => (/^#\d{4}-\d{2}$/.test(location.hash) ? location.hash.slice(1) : lastMonth())
+
+const monthName = (month) => nameOf(month, { month: 'long' })
 
 class ReportsPage extends LitElement {
     static properties = {
@@ -15,6 +18,8 @@ class ReportsPage extends LitElement {
         reported: { state: true },
         shown: { state: true },
         message: { state: true },
+        selected: { state: true }, // Months to regenerate at once, null outside of selecting.
+        progress: { state: true },
     }
 
     static styles = [
@@ -75,6 +80,32 @@ class ReportsPage extends LitElement {
                 background: var(--accent);
             }
 
+            [aria-pressed='true'] {
+                position: relative;
+                overflow: hidden;
+                border-color: #8f7cc6;
+                background: linear-gradient(135deg, #f6f3fd 0%, #b3a3de 30%, #fff 48%, #a695d6 66%, #e4ddf6 100%);
+                box-shadow: 0 2px 8px rgb(106 85 168 / 30%);
+                color: #2c2150;
+                font-weight: 600;
+            }
+
+            [aria-pressed='true']::after {
+                content: '';
+                position: absolute;
+                inset: 0;
+                background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 90%) 50%, transparent 65%);
+                transform: translateX(-100%);
+                animation: glint 2.8s ease-in-out infinite;
+            }
+
+            @keyframes glint {
+                40%,
+                100% {
+                    transform: translateX(100%);
+                }
+            }
+
             .years {
                 display: flex;
                 align-items: center;
@@ -127,6 +158,8 @@ class ReportsPage extends LitElement {
         this.reported = []
         this.shown = null
         this.message = ''
+        this.selected = null
+        this.progress = ''
     }
 
     connectedCallback() {
@@ -143,6 +176,7 @@ class ReportsPage extends LitElement {
 
     async open(month) {
         this.month = month
+        this.selected = null
         this.year = Number(month.slice(0, 4))
         await this.load(() => call('GET', `reports/${month}`))
     }
@@ -187,7 +221,43 @@ class ReportsPage extends LitElement {
 
     showYear(year) {
         this.year = year
+        this.selected &&= new Set()
         this.list()
+    }
+
+    toggle(month) {
+        this.selected = this.selected.symmetricDifference(new Set([month]))
+    }
+
+    selectAll() {
+        this.selected = new Set(this.reported.filter((month) => month.startsWith(`${this.year}-`)))
+    }
+
+    // Lost numbers are asked about once, after all the other months are done.
+    async regenerateSelected() {
+        const onProgress = (current, total) => (this.progress = `Regenerating ${current} of ${total}…`)
+
+        try {
+            const { refused, failed } = await regenerateMonths([...this.selected].sort(), { onProgress })
+
+            const lost = refused.map(({ month, lost }) => `${monthName(month)}: ${lost.join(', ')}`)
+            if (lost.length && confirm(`The new reports have no data for:\n${lost.join('\n')}\nReplace the old ones anyway?`)) {
+                const forced = await regenerateMonths(refused.map(({ month }) => month), { force: true, onProgress })
+                failed.push(...forced.failed)
+            }
+
+            if (failed.length) {
+                alert(`Not regenerated:\n${failed.map(({ month, reason }) => `${monthName(month)}: ${reason.trim()}`).join('\n')}`)
+            }
+        } catch (error) {
+            this.refused(error)
+            return
+        } finally {
+            this.progress = ''
+        }
+
+        this.selected = null
+        await this.load(() => call('GET', `reports/${this.month}`))
     }
 
     // The server refuses to drop numbers, and names them, until it is forced.
@@ -227,6 +297,10 @@ class ReportsPage extends LitElement {
     }
 
     renderMonth(month) {
+        if (this.selected) {
+            return this.renderChoice(month)
+        }
+
         const state = this.reported.includes(month) ? 'reported' : month === thisMonth() ? 'current' : ''
 
         return html`
@@ -241,15 +315,58 @@ class ReportsPage extends LitElement {
         `
     }
 
-    renderReport() {
-        const { report, previous, preview } = this.shown
+    // Only a month that has a report can be regenerated.
+    renderChoice(month) {
+        const reported = this.reported.includes(month)
+
+        return html`
+            <button
+                class=${reported ? 'reported' : ''}
+                aria-pressed=${this.selected.has(month)}
+                ?disabled=${!reported || this.progress}
+                @click=${() => this.toggle(month)}
+            >
+                ${nameOf(month, { month: 'short' })}
+            </button>
+        `
+    }
+
+    renderSelection() {
+        const count = this.selected.size
+
+        return html`
+            <div class="title">
+                <h2>${count === 1 ? '1 month' : `${count} months`} selected</h2>
+                <span>${this.progress}</span>
+                <button ?disabled=${this.progress} @click=${this.selectAll}>All</button>
+                <button ?disabled=${this.progress} @click=${() => (this.selected = null)}>Cancel</button>
+                <button class="primary" ?disabled=${!count || this.progress} @click=${this.regenerateSelected}>Regenerate ${count || ''}</button>
+            </div>
+        `
+    }
+
+    renderTitle() {
+        const { report, preview } = this.shown
 
         return html`
             <div class="title">
                 <h2>${nameOf(report.month, { month: 'long', year: 'numeric' })}</h2>
                 <span>${preview ? 'Preview of the month so far, not saved' : `Created on ${day(report.created_at)}`}</span>
-                ${preview ? '' : html`<button @click=${this.regenerate}>Regenerate</button>`}
+                ${preview
+                    ? ''
+                    : html`
+                          <button ?disabled=${this.progress} @click=${() => (this.selected = new Set())}>Select months</button>
+                          <button ?disabled=${this.progress} @click=${this.regenerate}>Regenerate</button>
+                      `}
             </div>
+        `
+    }
+
+    renderReport() {
+        const { report, previous, preview } = this.shown
+
+        return html`
+            ${this.selected ? this.renderSelection() : this.renderTitle()}
             <report-view .report=${report} .previous=${previous} ?preview=${preview}></report-view>
         `
     }
