@@ -81,3 +81,16 @@ func TestAFailedQueryFailsTheReport(t *testing.T) {
 		t.Error("an error was taken for missing data")
 	}
 }
+
+func TestLessThanADayOfDataIsNotStretchedToADay(t *testing.T) {
+	data := fake{states: map[string]measure.History{"sensor.computer": {{Time: day(3), Value: "online"}}}}
+	measurements := []config.Measurement{{Name: "A", Type: config.TimeInState, Entity: "sensor.computer", State: "online"}}
+
+	report, err := Build(t.Context(), data, measurements, december, day(3).Add(time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := *report.Results[0].PerDay; got != time.Hour.Seconds() {
+		t.Errorf("per day = %v", got)
+	}
+}

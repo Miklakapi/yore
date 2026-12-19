@@ -80,7 +80,7 @@ func (r *Result) fromStates(m config.Measurement, history measure.History, perio
 	switch m.Type {
 	case config.TimeInState:
 		total := measure.TimeInState(history, m.State, period).Seconds()
-		days := period.End.Sub(since).Hours() / 24
+		days := max(1, period.End.Sub(since).Hours()/24) // A few hours of data say little about a whole day.
 		r.Value, r.PerDay = number(total), number(total/days)
 
 	case config.Count:
