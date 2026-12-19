@@ -8,7 +8,6 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
-	"net/netip"
 	"net/url"
 	"os"
 	"strings"
@@ -75,8 +74,6 @@ func read(path string) ([]byte, error) {
 
 func normalize(cfg *Config) {
 	cfg.Listen = cmp.Or(strings.TrimSpace(cfg.Listen), ":8080")
-	cfg.LoginAttempts = cmp.Or(cfg.LoginAttempts, 5)
-	cfg.BlockFor = cmp.Or(cfg.BlockFor, time.Hour)
 	cfg.Database = cmp.Or(strings.TrimSpace(cfg.Database), "/data/yore.db")
 	cfg.Schedule = cmp.Or(strings.TrimSpace(cfg.Schedule), "09:00")
 	cfg.Log.Level = cmp.Or(strings.ToLower(strings.TrimSpace(cfg.Log.Level)), "info")
@@ -86,35 +83,11 @@ func validate(cfg Config) error {
 	if _, err := time.Parse("15:04", cfg.Schedule); err != nil {
 		return fmt.Errorf("config: schedule must be HH:MM (got: %q)", cfg.Schedule)
 	}
-	if cfg.LoginAttempts < -1 {
-		return fmt.Errorf("config: login_attempts must be -1 or positive (got: %d)", cfg.LoginAttempts)
-	}
-	if cfg.BlockFor < 0 {
-		return errors.New("config: block_for must be positive (e.g. 1h)")
-	}
-	if _, err := cfg.Proxies(); err != nil {
-		return err
+	if err := cfg.Login.Validate(); err != nil {
+		return fmt.Errorf("config: %w", err)
 	}
 
 	return cmp.Or(validateLog(cfg.Log), validateInfluxDB(cfg), validateMeasurements(cfg.Measurements))
-}
-
-// Proxies returns the trusted proxies, a single address standing for itself.
-func (c Config) Proxies() ([]netip.Prefix, error) {
-	var proxies []netip.Prefix
-
-	for _, text := range c.TrustedProxies {
-		prefix, err := netip.ParsePrefix(text)
-		if address, addressErr := netip.ParseAddr(text); addressErr == nil {
-			prefix, err = netip.PrefixFrom(address, address.BitLen()), nil
-		}
-		if err != nil {
-			return nil, fmt.Errorf("config: trusted_proxies must be addresses or CIDR ranges (got: %q)", text)
-		}
-		proxies = append(proxies, prefix)
-	}
-
-	return proxies, nil
 }
 
 func validateInfluxDB(cfg Config) error {

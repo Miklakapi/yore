@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
-	"time"
 
 	"github.com/Miklakapi/yore/internal/report"
 )
@@ -69,19 +68,5 @@ func TestThePasswordIsSetOnce(t *testing.T) {
 	}
 	if hash, err := db.PasswordHash(); err != nil || len(hash) != 0 {
 		t.Errorf("after a reset: %q, %v", hash, err)
-	}
-}
-
-func TestATokenWorksOnce(t *testing.T) {
-	db := open(t)
-	now := time.Now()
-
-	if err := db.AddToken("id", now.Add(time.Hour), now); err != nil {
-		t.Fatal(err)
-	}
-	for _, want := range []bool{true, false} {
-		if ok, err := db.TakeToken("id"); err != nil || ok != want {
-			t.Errorf("TakeToken() = %v, %v, want %v", ok, err, want)
-		}
 	}
 }

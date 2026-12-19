@@ -41,6 +41,11 @@ func Open(path string) (Store, error) {
 	return Store{db: db}, nil
 }
 
+// DB is where weblogin keeps the sessions.
+func (s Store) DB() *sql.DB {
+	return s.db
+}
+
 func (s Store) Close() error {
 	return s.db.Close()
 }

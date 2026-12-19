@@ -1,9 +1,6 @@
 package store
 
-import (
-	"crypto/rand"
-	"errors"
-)
+import "errors"
 
 var ErrPasswordSet = errors.New("the password is already set")
 
@@ -34,19 +31,4 @@ func (s Store) SetUpPassword(hash []byte) error {
 func (s Store) ResetPassword() error {
 	_, err := s.db.Exec(`UPDATE account SET password_hash = x''`)
 	return err
-}
-
-// Secret is a random key created once, so logins survive restarts.
-func (s Store) Secret() ([]byte, error) {
-	fresh := make([]byte, 32)
-	rand.Read(fresh) // It never fails.
-
-	if _, err := s.db.Exec(`INSERT OR IGNORE INTO secret VALUES (1, ?)`, fresh); err != nil {
-		return nil, err
-	}
-
-	var secret []byte
-	err := s.db.QueryRow(`SELECT value FROM secret`).Scan(&secret)
-
-	return secret, err
 }

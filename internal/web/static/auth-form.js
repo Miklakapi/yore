@@ -66,7 +66,7 @@ class AuthForm extends LitElement {
         try {
             const response = await fetch(modes[this.mode].path, { method: 'POST', body: JSON.stringify(fields) })
             if (!response.ok) {
-                this.error = await response.text()
+                this.error = response.status === 401 ? 'Wrong password' : await response.text()
                 return
             }
 
