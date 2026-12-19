@@ -47,16 +47,20 @@ func (m Measurement) validate() error {
 		return errors.New("name is required")
 	case !known:
 		return fmt.Errorf("unknown type %q", m.Type)
-	case (m.Entity == "") == (m.Source == nil):
-		return errors.New("either entity or source is required")
-	case m.Entity != "" && !entityPattern.MatchString(m.Entity):
-		return fmt.Errorf("entity must look like sensor.computer (got: %q)", m.Entity)
-	case m.Source != nil && (m.Source.Measurement == "" || m.Source.Field == ""):
-		return errors.New("source needs measurement and field")
 	case m.Limit < 0:
 		return errors.New("limit must be positive (e.g. 2h)")
 	case m.Unit != "" && !slices.Contains(typesWithUnit, m.Type):
 		return fmt.Errorf("%s takes no unit", m.Type)
+	case m.Gap != nil && m.Type != TimeInState:
+		return fmt.Errorf("%s takes no gap", m.Type)
+	case m.SessionGap() < 0:
+		return errors.New("gap must not be negative (e.g. 5m)")
+	case len(m.Any) > 0:
+		return m.validateAny()
+	}
+
+	if err := validateData(m.Entity, m.Source); err != nil {
+		return err
 	}
 
 	given := map[string]bool{"state": m.State != "", "from": m.From != "", "to": m.To != "", "limit": m.Limit != 0}
@@ -67,6 +71,41 @@ func (m Measurement) validate() error {
 		case !needed && given[option]:
 			return fmt.Errorf("%s takes no %s", m.Type, option)
 		}
+	}
+
+	return nil
+}
+
+// The entity, source and state of such a measurement are in its conditions.
+func (m Measurement) validateAny() error {
+	switch {
+	case m.Type != TimeInState:
+		return fmt.Errorf("%s takes no any", m.Type)
+	case m.Entity != "" || m.Source != nil || m.State != "" || m.From != "" || m.To != "" || m.Limit != 0:
+		return errors.New("any takes the place of the other options")
+	}
+
+	for i, condition := range m.Any {
+		err := validateData(condition.Entity, condition.Source)
+		if err == nil && condition.State == "" {
+			err = errors.New("state is required")
+		}
+		if err != nil {
+			return fmt.Errorf("any[%d]: %w", i, err)
+		}
+	}
+
+	return nil
+}
+
+func validateData(entity string, source *Source) error {
+	switch {
+	case (entity == "") == (source == nil):
+		return errors.New("either entity or source is required")
+	case entity != "" && !entityPattern.MatchString(entity):
+		return fmt.Errorf("entity must look like sensor.computer (got: %q)", entity)
+	case source != nil && (source.Measurement == "" || source.Field == ""):
+		return errors.New("source needs measurement and field")
 	}
 
 	return nil

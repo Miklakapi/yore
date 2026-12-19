@@ -22,7 +22,7 @@ It is not a dashboard: there are no live values or charts. Once a month it sums 
 
 - A report for every month, created on the 1st and kept
 - Preview of the month in progress
-- Time in a state, number of times, trips, counter usage, minimum, maximum and average
+- Time in a state with the longest session, number of times, trips, counter usage, minimum, maximum and average
 - Home Assistant entities by their names, and any other InfluxDB series
 - Comparison with the month before, and totals of usage
 - Past months are reported on the first visit, as far as InfluxDB remembers

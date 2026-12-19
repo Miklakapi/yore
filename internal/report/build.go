@@ -52,7 +52,11 @@ func evaluate(ctx context.Context, data Data, m config.Measurement, period measu
 	result := Result{Name: m.Name, Type: m.Type, Unit: m.Unit}
 
 	if slices.Contains(stateTypes, m.Type) {
-		history, err := data.States(ctx, m, period)
+		if len(m.Any) > 0 {
+			m.State = measure.Met
+		}
+
+		history, err := states(ctx, data, m, period)
 		if since, covered := history.Since(period); err == nil && covered {
 			result.startAt(since, period)
 			result.fromStates(m, history, period, since)
@@ -70,6 +74,24 @@ func evaluate(ctx context.Context, data Data, m config.Measurement, period measu
 	return result, err
 }
 
+// states returns the history of the measurement, merged when it watches several things.
+func states(ctx context.Context, data Data, m config.Measurement, period measure.Period) (measure.History, error) {
+	if len(m.Any) == 0 {
+		return data.States(ctx, m, period)
+	}
+
+	var watched []measure.Watched
+	for _, condition := range m.Any {
+		history, err := data.States(ctx, config.Measurement{Entity: condition.Entity, Source: condition.Source}, period)
+		if err != nil {
+			return nil, err
+		}
+		watched = append(watched, measure.Watched{History: history, State: condition.State})
+	}
+
+	return measure.AnyOf(watched), nil
+}
+
 func (r *Result) startAt(since time.Time, period measure.Period) {
 	if since.After(period.Start) {
 		r.Since = &since
@@ -82,6 +104,10 @@ func (r *Result) fromStates(m config.Measurement, history measure.History, perio
 		total := measure.TimeInState(history, m.State, period).Seconds()
 		days := max(1, period.End.Sub(since).Hours()/24) // A few hours of data say little about a whole day.
 		r.Value, r.PerDay = number(total), number(total/days)
+
+		if longest, found := measure.LongestSession(history, m.State, m.SessionGap(), period); found {
+			r.Longest, r.At = number(longest.Value.Seconds()), &longest.Time
+		}
 
 	case config.Count:
 		r.Value = number(float64(measure.Count(history, m.State, period)))

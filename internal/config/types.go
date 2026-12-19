@@ -60,9 +60,32 @@ type Measurement struct {
 	Entity string  `yaml:"entity"` // As in Home Assistant, e.g. sensor.computer.
 	Source *Source `yaml:"source"` // Any other series.
 
+	// time_in_state may watch several things instead, and count the time any of them is in its state.
+	Any []Condition `yaml:"any"`
+	// time_in_state: a break no longer than this does not end a session. See SessionGap.
+	Gap *time.Duration `yaml:"gap"`
+
 	State string        `yaml:"state"` // time_in_state and count.
 	From  string        `yaml:"from"`  // transition.
 	To    string        `yaml:"to"`    // transition.
 	Limit time.Duration `yaml:"limit"` // transition: a longer trip does not count.
 	Unit  string        `yaml:"unit"`  // usage, min, max and average. Optional.
+}
+
+const defaultGap = 5 * time.Minute
+
+// SessionGap is the gap of the measurement. A pointer tells "gap: 0s" from no gap given.
+func (m Measurement) SessionGap() time.Duration {
+	if m.Gap == nil {
+		return defaultGap
+	}
+
+	return *m.Gap
+}
+
+// Condition is met while an entity, or a source, is in the state.
+type Condition struct {
+	Entity string  `yaml:"entity"`
+	Source *Source `yaml:"source"`
+	State  string  `yaml:"state"`
 }

@@ -81,6 +81,15 @@ func TestMeasurements(t *testing.T) {
 		{"type: transition, entity: person.john, from: home, to: Work", false},
 		{"type: transition, entity: person.john, from: home, to: Work, limit: -1h", false},
 		{"type: count, entity: switch.lamp, state: on, unit: kWh", false},
+		{"type: time_in_state, any: [{entity: sensor.computer, state: online}, {entity: switch.lamp, state: on}]", true},
+		{"type: count, any: [{entity: switch.lamp, state: on}]", false},
+		{"type: time_in_state, state: on, any: [{entity: switch.lamp, state: on}]", false},
+		{"type: time_in_state, any: [{entity: switch.lamp}]", false},
+		{"type: time_in_state, any: [{state: on}]", false},
+		{"type: time_in_state, entity: sensor.computer, state: online, gap: 0s", true},
+		{"type: time_in_state, any: [{entity: switch.lamp, state: on}], gap: 30s", true},
+		{"type: time_in_state, entity: sensor.computer, state: online, gap: -1m", false},
+		{"type: count, entity: switch.lamp, state: on, gap: 5m", false},
 	}
 
 	for _, test := range tests {

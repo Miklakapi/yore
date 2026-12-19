@@ -17,7 +17,10 @@ export const amount = (value, unit) => (unit ? `${number(value)} ${unit}` : numb
 const types = {
     time_in_state: {
         value: (r) => duration(r.value),
-        details: (r) => `${duration(r.per_day)} a day`,
+        details: (r) => [
+            `${duration(r.per_day)} a day`,
+            r.longest && `longest ${duration(r.longest)}, ${day(r.at)}`,
+        ],
         compared: (r) => r.per_day,
         change: (difference) => `${duration(Math.abs(difference))} a day`,
     },
@@ -35,7 +38,7 @@ const types = {
 
 export const valueOf = (result) => types[result.type].value(result)
 
-export const detailsOf = (result) => types[result.type].details?.(result)
+export const detailsOf = (result) => [types[result.type].details?.(result)].flat().filter(Boolean)
 
 // compare tells how a result differs from the month before. A number that grows with
 // time is only quoted when one of the months is not whole, a difference would mislead.

@@ -18,6 +18,30 @@ func TimeInState(history History, state string, period Period) time.Duration {
 	return total
 }
 
+// LongestSession returns how long the longest stay in the state was and when it began.
+// A break no longer than the gap does not end a session, and is a part of its length.
+// It returns false when the state did not occur.
+func LongestSession(history History, state string, gap time.Duration, period Period) (longest Sample[time.Duration], found bool) {
+	var start, end time.Time
+
+	for span := range history.spans(period) {
+		if span.value != state {
+			continue
+		}
+
+		if end.IsZero() || span.start.Sub(end) > gap {
+			start = span.start
+		}
+		end = span.start.Add(span.length)
+
+		if length := end.Sub(start); length > longest.Value {
+			longest, found = Sample[time.Duration]{Time: start, Value: length}, true
+		}
+	}
+
+	return longest, found
+}
+
 // Count tells how many times the state was entered within the period.
 func Count(history History, state string, period Period) int {
 	changes, count := changes(history), 0
@@ -58,4 +82,48 @@ func Trips(history History, from, to string, limit time.Duration, period Period)
 // changes drops the samples that repeat the state before them.
 func changes(history History) History {
 	return slices.CompactFunc(slices.Clone(history), func(a, b Sample[string]) bool { return a.Value == b.Value })
+}
+
+// Met is the state of a history made by AnyOf while at least one condition holds.
+const Met = "met"
+
+// Watched is a history and the state looked for in it.
+type Watched struct {
+	History History
+	State   string
+}
+
+// AnyOf merges histories into one, so that the time they overlap is there only once.
+func AnyOf(watched []Watched) History {
+	type change struct {
+		Sample[string]
+		source int
+	}
+
+	var all []change
+	for source, w := range watched {
+		for _, sample := range w.History {
+			all = append(all, change{sample, source})
+		}
+	}
+	slices.SortStableFunc(all, func(a, b change) int { return a.Time.Compare(b.Time) })
+
+	holding := map[int]bool{}
+	merged := make(History, 0, len(all))
+
+	for _, c := range all {
+		if c.Value == watched[c.source].State {
+			holding[c.source] = true
+		} else {
+			delete(holding, c.source)
+		}
+
+		state := ""
+		if len(holding) > 0 {
+			state = Met
+		}
+		merged = append(merged, Sample[string]{Time: c.Time, Value: state})
+	}
+
+	return merged
 }

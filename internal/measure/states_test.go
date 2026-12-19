@@ -80,3 +80,38 @@ func TestTrips(t *testing.T) {
 		}
 	}
 }
+
+func TestAnyOfCountsAnOverlapOnce(t *testing.T) {
+	computer := History{{at(-2), "online"}, {at(3), "offline"}, {at(8), "online"}, {at(9), "offline"}}
+	lamp := History{{at(1), "on"}, {at(5), "off"}}
+
+	merged := AnyOf([]Watched{{computer, "online"}, {lamp, "on"}})
+
+	if got := TimeInState(merged, Met, day); got != 6*time.Hour {
+		t.Errorf("got %v, want 6h", got)
+	}
+}
+
+func TestLongestSession(t *testing.T) {
+	history := History{{at(1), "on"}, {at(4), "off"}, {at(5), "on"}, {at(7), "off"}, {at(10), "on"}, {at(14), "off"}}
+
+	tests := []struct {
+		gap    time.Duration
+		start  time.Time
+		length time.Duration
+	}{
+		{0, at(10), 4 * time.Hour},
+		{time.Hour, at(1), 6 * time.Hour},
+	}
+
+	for _, test := range tests {
+		longest, found := LongestSession(history, "on", test.gap, day)
+		if !found || !longest.Time.Equal(test.start) || longest.Value != test.length {
+			t.Errorf("gap %v: got %+v", test.gap, longest)
+		}
+	}
+
+	if _, found := LongestSession(history, "idle", 0, day); found {
+		t.Error("found a session of a state that did not occur")
+	}
+}

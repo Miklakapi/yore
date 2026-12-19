@@ -43,12 +43,14 @@ Every measurement has a unique `name`, which also matches it with the month befo
 
 | Type | Result | Options |
 |---|---|---|
-| `time_in_state` | How long the entity was in the state | `state` |
+| `time_in_state` | How long the entity was in the state, and the longest session | `state`, `gap` |
 | `count` | How many times the entity entered the state | `state` |
 | `transition` | Trips from one state to another and how long they took | `from`, `to`, `limit` |
 | `usage` | How much a counter grew | `unit` |
 | `min`, `max` | The extreme value and when it was reached | `unit` |
 | `average` | Average over time | `unit` |
+
+A session is one stay in the state. A break no longer than `gap`, default `5m`, does not end it: it counts into the length of the session, but not into the time in the state.
 
 `unit` is optional. Usage in the same unit is also added up to a total.
 
@@ -63,6 +65,16 @@ The data comes from `entity`, as it is called in Home Assistant, or from `source
 | `tags` | Tags the series must have. |
 
 When several series match a source, their numbers written at the same moment are added up.
+
+`time_in_state` can watch several things with `any`, which takes the place of `entity` and `state`. It counts the time at least one of them is in its state, so an overlap counts once:
+
+```yaml
+  - name: At a computer
+    type: time_in_state
+    any:
+      - {entity: sensor.computer, state: online}
+      - {entity: switch.laptop_lamp, state: "on"}
+```
 
 ## Reports
 

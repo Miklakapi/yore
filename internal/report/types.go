@@ -25,8 +25,8 @@ type Result struct {
 
 	PerDay  *float64   `json:"per_day,omitempty"` // time_in_state.
 	Average *float64   `json:"average,omitempty"` // transition: of one trip.
-	Longest *float64   `json:"longest,omitempty"` // transition.
-	At      *time.Time `json:"at,omitempty"`      // min and max.
+	Longest *float64   `json:"longest,omitempty"` // transition and time_in_state.
+	At      *time.Time `json:"at,omitempty"`      // min, max, and the start of the longest session.
 }
 
 // Empty tells that no measurement has any data.

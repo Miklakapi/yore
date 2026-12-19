@@ -145,7 +145,7 @@ class ReportView extends LitElement {
         const comparison = compare(result, before, this.preview)
 
         return html`
-            ${detailsOf(result) ? html`<p>${detailsOf(result)}</p>` : ''}
+            ${detailsOf(result).map((line) => html`<p>${line}</p>`)}
             ${comparison
                 ? html`<p>
                       <span class=${comparison.direction ?? ''}>${comparison.change}</span>
