@@ -4,16 +4,16 @@ import { nameOf } from './months.js'
 import { glass } from './styles.js'
 
 const sections = [
-    { title: 'Usage', types: ['usage'] },
+    { title: 'Usage', types: ['usage', 'energy'] },
     { title: 'Time', types: ['time_in_state'] },
     { title: 'Trips and counts', types: ['transition', 'count'] },
     { title: 'Readings', types: ['min', 'max', 'average'] },
 ]
 
-// Usage in the same unit adds up to a total.
+// Usage and energy in the same unit add up to a total.
 function totals(results) {
     const units = Map.groupBy(
-        results.filter((r) => r.type === 'usage' && r.value != null && r.unit),
+        results.filter((r) => ['usage', 'energy'].includes(r.type) && r.value != null && r.unit),
         (r) => r.unit,
     )
 

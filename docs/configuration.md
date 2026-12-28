@@ -15,6 +15,8 @@ measurements:
   - {name: TV turned on, type: count, entity: media_player.tv, state: "on"}
   - {name: Way to work, type: transition, entity: person.alex, from: home, to: Work, limit: 2h}
   - {name: Desk, type: usage, entity: sensor.desk_energy, unit: kWh}
+  - {name: Server, type: energy, entity: sensor.ups_power}
+  - {name: Workshop, type: usage, entity: sensor.workshop_energy, unit: kWh, minus: Server}
   - {name: Coldest outside, type: min, entity: sensor.outside_temperature, unit: °C}
   - name: Busiest server
     type: max
@@ -49,12 +51,15 @@ Every measurement has a unique `name`, which also matches it with the month befo
 | `usage` | How much a counter grew | `unit` |
 | `min`, `max` | The extreme value and when it was reached | `unit` |
 | `average` | Average over time | `unit` |
+| `energy` | The kWh of a power in watts. A value counts until the next one | |
 
 A session is one stay in the state. A break no longer than `gap`, default `5m`, does not end it: it counts into the length of the session, but not into the time in the state.
 
-`unit` is optional. Usage in the same unit is also added up to a total.
+`unit` is optional. Usage and energy in the same unit are also added up to a total.
 
 A trip is made for a person in Home Assistant: from the zone `from`, through `not_home` only, to the zone `to`. One longer than `limit` does not count.
+
+`minus` takes another result off a `usage`, for a meter that also counts something shown on its own. It is the `name` of a `usage` or `energy` in the same unit. What that one has no data for stays in.
 
 The data comes from `entity`, as it is called in Home Assistant, or from `source`, for the series of any other application:
 

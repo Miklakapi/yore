@@ -50,6 +50,7 @@ const (
 	Min         MeasurementType = "min"
 	Max         MeasurementType = "max"
 	Average     MeasurementType = "average"
+	Energy      MeasurementType = "energy" // The kWh of a power in watts.
 )
 
 type Measurement struct {
@@ -70,9 +71,20 @@ type Measurement struct {
 	To    string        `yaml:"to"`    // transition.
 	Limit time.Duration `yaml:"limit"` // transition: a longer trip does not count.
 	Unit  string        `yaml:"unit"`  // usage, min, max and average. Optional.
+	// usage: the name of another usage or energy, whose result is taken off this one.
+	Minus string `yaml:"minus"`
 }
 
 const defaultGap = 5 * time.Minute
+
+// ResultUnit is the unit of the result. Energy always comes in kWh.
+func (m Measurement) ResultUnit() string {
+	if m.Type == Energy {
+		return "kWh"
+	}
+
+	return m.Unit
+}
 
 // SessionGap is the gap of the measurement. A pointer tells "gap: 0s" from no gap given.
 func (m Measurement) SessionGap() time.Duration {

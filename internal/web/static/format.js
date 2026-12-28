@@ -31,6 +31,7 @@ const types = {
         grows: true,
     },
     usage: { value: (r) => amount(r.value, r.unit), grows: true },
+    energy: { value: (r) => amount(r.value, r.unit), grows: true },
     min: { value: (r) => amount(r.value, r.unit), details: (r) => moment(r.at) },
     max: { value: (r) => amount(r.value, r.unit), details: (r) => moment(r.at) },
     average: { value: (r) => amount(r.value, r.unit) },

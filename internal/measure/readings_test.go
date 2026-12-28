@@ -28,6 +28,18 @@ func TestExtremesAndAverage(t *testing.T) {
 	}
 }
 
+func TestEnergy(t *testing.T) {
+	// 100 W for 12 hours, then 200 W for 12 hours.
+	readings := Readings{{at(-5), 100}, {at(12), 200}}
+
+	if got, found := Energy(readings, day); !found || got != 3.6 {
+		t.Errorf("Energy() = %v, %v", got, found)
+	}
+	if _, found := Energy(nil, day); found {
+		t.Error("Energy() found a value")
+	}
+}
+
 func TestNoReadings(t *testing.T) {
 	if _, found := Min(nil, day); found {
 		t.Error("Min() found a value")

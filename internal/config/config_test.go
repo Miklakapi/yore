@@ -74,6 +74,8 @@ func TestMeasurements(t *testing.T) {
 		{"type: max", false},
 		{"type: max, entity: sensor.a, source: {measurement: v, field: urgent}", false},
 		{"type: max, source: {measurement: vulnerabilities}", false},
+		{"type: energy, entity: sensor.ups_power", true},
+		{"type: energy, entity: sensor.ups_power, unit: Wh", false},
 		{"type: median, entity: sensor.outside_temperature", false},
 		{"type: min, entity: outside_temperature", false},
 		{"type: time_in_state, entity: sensor.computer", false},
@@ -94,6 +96,32 @@ func TestMeasurements(t *testing.T) {
 
 	for _, test := range tests {
 		content := influx + "measurements:\n  - {name: A, " + test.measurement + "}\n"
+		if _, err := Load(write(t, content)); (err == nil) != test.valid {
+			t.Errorf("%q: valid = %v, error: %v", test.measurement, test.valid, err)
+		}
+	}
+}
+
+func TestMinus(t *testing.T) {
+	const others = `
+  - {name: Server, type: energy, entity: sensor.ups_power}
+  - {name: Water, type: usage, entity: sensor.water, unit: l}
+  - {name: Rest, type: usage, entity: sensor.rest, unit: kWh, minus: Server}
+`
+	tests := []struct {
+		measurement string
+		valid       bool
+	}{
+		{"type: usage, entity: sensor.plug, unit: kWh, minus: Server", true},
+		{"type: usage, entity: sensor.plug, unit: kWh, minus: Nobody", false},
+		{"type: usage, entity: sensor.plug, unit: kWh, minus: A", false},
+		{"type: usage, entity: sensor.plug, unit: kWh, minus: Water", false},
+		{"type: usage, entity: sensor.plug, unit: kWh, minus: Rest", false},
+		{"type: energy, entity: sensor.plug, minus: Server", false},
+	}
+
+	for _, test := range tests {
+		content := influx + "measurements:" + others + "  - {name: A, " + test.measurement + "}\n"
 		if _, err := Load(write(t, content)); (err == nil) != test.valid {
 			t.Errorf("%q: valid = %v, error: %v", test.measurement, test.valid, err)
 		}

@@ -18,6 +18,7 @@ var requiredOptions = map[MeasurementType][]string{
 	Min:         {},
 	Max:         {},
 	Average:     {},
+	Energy:      {},
 }
 
 var typesWithUnit = []MeasurementType{Usage, Min, Max, Average}
@@ -36,6 +37,26 @@ func validateMeasurements(measurements []Measurement) error {
 		names[measurement.Name] = true
 	}
 
+	return validateSubtractions(measurements)
+}
+
+// A minus names a measurement of the same unit, which has no minus of its own.
+func validateSubtractions(measurements []Measurement) error {
+	for i, m := range measurements {
+		if m.Minus == "" {
+			continue
+		}
+
+		fits := slices.ContainsFunc(measurements, func(other Measurement) bool {
+			return other.Name == m.Minus && other.Name != m.Name && other.Minus == "" &&
+				(other.Type == Usage || other.Type == Energy) && other.ResultUnit() == m.Unit
+		})
+		if !fits {
+			return fmt.Errorf("config: measurements[%d] %q: minus needs the name of another usage or energy, "+
+				"in the same unit and without a minus (got: %q)", i, m.Name, m.Minus)
+		}
+	}
+
 	return nil
 }
 
@@ -51,6 +72,8 @@ func (m Measurement) validate() error {
 		return errors.New("limit must be positive (e.g. 2h)")
 	case m.Unit != "" && !slices.Contains(typesWithUnit, m.Type):
 		return fmt.Errorf("%s takes no unit", m.Type)
+	case m.Minus != "" && m.Type != Usage:
+		return fmt.Errorf("%s takes no minus", m.Type)
 	case m.Gap != nil && m.Type != TimeInState:
 		return fmt.Errorf("%s takes no gap", m.Type)
 	case m.SessionGap() < 0:

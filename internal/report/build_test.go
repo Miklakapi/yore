@@ -61,6 +61,29 @@ func TestBuild(t *testing.T) {
 	}
 }
 
+func TestMinusTakesOneResultOffAnother(t *testing.T) {
+	data := fake{readings: map[string]measure.Readings{
+		"sensor.plug":  {{Time: day(1), Value: 10}, {Time: day(20), Value: 20}},
+		"sensor.power": {{Time: day(30), Value: 100}}, // 100 W for two days are 4.8 kWh.
+	}}
+	measurements := []config.Measurement{
+		{Name: "Rest", Type: config.Usage, Entity: "sensor.plug", Unit: "kWh", Minus: "Server"},
+		{Name: "Server", Type: config.Energy, Entity: "sensor.power"},
+		{Name: "Untouched", Type: config.Usage, Entity: "sensor.plug", Unit: "kWh", Minus: "Missing"},
+		{Name: "Missing", Type: config.Energy, Entity: "sensor.nothing"},
+	}
+
+	report, err := Build(t.Context(), data, measurements, december, day(32))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rest, server, untouched := report.Results[0], report.Results[1], report.Results[2]
+	if *rest.Value != 10-4.8 || *server.Value != 4.8 || server.Unit != "kWh" || *untouched.Value != 10 {
+		t.Errorf("rest = %v, server = %v %s, untouched = %v", *rest.Value, *server.Value, server.Unit, *untouched.Value)
+	}
+}
+
 func TestAMonthInProgressEndsNow(t *testing.T) {
 	data := fake{states: map[string]measure.History{"sensor.computer": {{Time: day(1), Value: "online"}}}}
 	measurements := []config.Measurement{{Name: "A", Type: config.TimeInState, Entity: "sensor.computer", State: "online"}}

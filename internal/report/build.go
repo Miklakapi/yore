@@ -42,14 +42,28 @@ func Build(ctx context.Context, data Data, measurements []config.Measurement,
 		}
 		report.Results = append(report.Results, result)
 	}
+	report.subtract(measurements)
 
 	return report, nil
+}
+
+// subtract takes results off the ones that have a minus. Results are in the order of the measurements.
+// What the other one has no data for stays in.
+func (r *Report) subtract(measurements []config.Measurement) {
+	for i, m := range measurements {
+		other := slices.IndexFunc(measurements, func(o config.Measurement) bool { return o.Name == m.Minus })
+		if m.Minus == "" || r.Results[i].Value == nil || r.Results[other].Value == nil {
+			continue
+		}
+
+		r.Results[i].Value = number(max(0, *r.Results[i].Value-*r.Results[other].Value))
+	}
 }
 
 var stateTypes = []config.MeasurementType{config.TimeInState, config.Count, config.Transition}
 
 func evaluate(ctx context.Context, data Data, m config.Measurement, period measure.Period) (Result, error) {
-	result := Result{Name: m.Name, Type: m.Type, Unit: m.Unit}
+	result := Result{Name: m.Name, Type: m.Type, Unit: m.ResultUnit()}
 
 	if slices.Contains(stateTypes, m.Type) {
 		if len(m.Any) > 0 {
@@ -141,6 +155,11 @@ func (r *Result) fromReadings(m config.Measurement, readings measure.Readings, p
 	case config.Average:
 		if average, found := measure.Average(readings, period); found {
 			r.Value = number(average)
+		}
+
+	case config.Energy:
+		if energy, found := measure.Energy(readings, period); found {
+			r.Value = number(energy)
 		}
 	}
 }
